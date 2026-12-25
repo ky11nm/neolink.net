@@ -2890,6 +2890,65 @@ public static class SelfTest
             Assert(p.Labels.Count == 0 && p.Keywords.Contains("pies") && p.FromLocal == now.Date.AddDays(-1),
                 "an english query is never hijacked by a colliding foreign word");
 
+            // Korean queries parse deterministically and flag leftover Hangul for AI translation.
+            p = Recording.EventSearch.Parse("동물", cams, now);
+            Assert(p.Labels is ["animal"] && p.Structured && !p.WantsTranslate, "korean animal label parsed");
+            p = Recording.EventSearch.Parse("강아지", cams, now);
+            Assert(p.Labels is ["animal"] && p.Structured, "korean dog synonym maps to animal");
+            p = Recording.EventSearch.Parse("고양이", cams, now);
+            Assert(p.Labels is ["animal"] && p.Structured, "korean cat is not stripped by exact match");
+            p = Recording.EventSearch.Parse("어제 FrontDoor 사람", cams, now);
+            Assert(p.Labels is ["person"] && p.Cameras is ["FrontDoor"]
+                && p.FromLocal == now.Date.AddDays(-1) && p.ToLocal == now.Date
+                && p.Structured && !p.WantsTranslate, "korean placeholder query parses cleanly");
+            p = Recording.EventSearch.Parse("FrontDoor에서 어제 오후 2시부터 4시까지 동물", cams, now);
+            Assert(p.Cameras is ["FrontDoor"] && p.Labels is ["animal"]
+                && p.FromLocal == now.Date.AddDays(-1).AddHours(14)
+                && p.ToLocal == now.Date.AddDays(-1).AddHours(16) && p.Structured,
+                $"korean camera particle + clock range parsed, got {p.FromLocal}-{p.ToLocal}");
+            p = Recording.EventSearch.Parse("현관에서 동물이", new List<string> { "현관" }, now);
+            Assert(p.Cameras is ["현관"] && p.Labels is ["animal"] && p.Structured,
+                "korean camera name binds with particle");
+            p = Recording.EventSearch.Parse("차량 제외 어제", cams, now);
+            Assert(p.NotLabels is ["vehicle"] && p.Labels.Count == 0
+                && p.FromLocal == now.Date.AddDays(-1) && p.Structured, "korean postfix negation excludes");
+            p = Recording.EventSearch.Parse("차량과 사람 없이 오늘", cams, now);
+            Assert(p.NotLabels.Contains("vehicle") && p.NotLabels.Contains("person")
+                && p.Labels.Count == 0 && p.FromLocal == now.Date, "korean negated list distributes");
+            p = Recording.EventSearch.Parse("지난주 동물", cams, now);
+            Assert(p.Labels is ["animal"] && p.FromLocal == new DateTime(2026, 8, 17)
+                && p.ToLocal == new DateTime(2026, 8, 24), "korean last week range");
+            p = Recording.EventSearch.Parse("3일 전 택배", cams, now);
+            Assert(p.Labels is ["package"] && p.FromLocal == now.Date.AddDays(-3)
+                && p.ToLocal == now.Date.AddDays(-2), "korean N days ago");
+            p = Recording.EventSearch.Parse("2시간 전 움직임", cams, now);
+            Assert(p.Labels is ["motion"] && p.FromLocal == now.AddHours(-2), "korean N hours ago");
+            p = Recording.EventSearch.Parse("8월 20일 사람", cams, now);
+            Assert(p.Labels is ["person"] && p.FromLocal == new DateTime(2026, 8, 20)
+                && p.ToLocal == new DateTime(2026, 8, 21), "korean numeric date");
+            p = Recording.EventSearch.Parse("8/20 동물", cams, now);
+            Assert(p.Labels is ["animal"] && p.FromLocal == new DateTime(2026, 8, 20)
+                && p.ToLocal == new DateTime(2026, 8, 21), "korean slash date stays month-first");
+            p = Recording.EventSearch.Parse("오전 9시 전 차량", cams, now);
+            Assert(p.Labels is ["vehicle"] && p.FromLocal == null && p.ToLocal == now.Date.AddHours(9),
+                "korean before clock bound");
+            p = Recording.EventSearch.Parse("오후 3시 이후 사람", cams, now);
+            Assert(p.Labels is ["person"] && p.FromLocal == now.Date.AddHours(15),
+                "korean after clock bound");
+            p = Recording.EventSearch.Parse("선 넘기 어제", cams, now);
+            Assert(p.Labels is ["line-crossing"] && p.FromLocal == now.Date.AddDays(-1),
+                "korean line-crossing phrase");
+            p = Recording.EventSearch.Parse("방치된 물건 오늘", cams, now);
+            Assert(p.Labels is ["object-left"] && p.FromLocal == now.Date,
+                "korean object-left phrase");
+            p = Recording.EventSearch.Parse("빨간 자동차 어제", cams, now);
+            Assert(p.Labels is ["vehicle"] && p.FromLocal == now.Date.AddDays(-1)
+                && p.Keywords is ["빨간"] && p.Foreign && p.WantsTranslate,
+                "untranslated korean keyword stays for AI translation");
+            p = Recording.EventSearch.Parse("모자 없는 사람", cams, now);
+            Assert(p.Labels is ["person"] && p.NotLabels.Count == 0 && p.Foreign && p.WantsTranslate,
+                "korean negator without preceding label never negates the following label");
+
             // Second review round: word times in ranges, 24h pairs, slang,
             // bare time-of-day anchoring, dash ranges.
             p = Recording.EventSearch.Parse("between midnight and 6am today", cams, now);
@@ -3110,6 +3169,17 @@ public static class SelfTest
                 hits = Recording.EventSearch.Execute(
                     Recording.EventSearch.Parse("purple", cams, DateTime.Now), store);
                 Assert(hits.Count == 0, "keyword-only queries with no match stay empty");
+
+                var koEv = store.Create("FrontDoor", DateTime.Today.AddHours(3).ToUniversalTime(), new[] { "person" });
+                koEv.AiDescription = "빨간색 자켓을 입고 우산을 쓴 사람.";
+                koEv.Ongoing = false;
+                store.Save(koEv);
+                hits = Recording.EventSearch.Execute(
+                    Recording.EventSearch.Parse("우산", cams, DateTime.Now), store);
+                Assert(hits.Count == 1 && hits[0].Id == koEv.Id, "korean keyword matches with particle suffix");
+                hits = Recording.EventSearch.Execute(
+                    Recording.EventSearch.Parse("빨간", cams, DateTime.Now), store);
+                Assert(hits.Count == 1 && hits[0].Id == koEv.Id, "korean color keyword matches with 색 suffix");
 
                 var c1 = store.Create("FrontDoor", DateTime.UtcNow.AddMinutes(-8), new[] { "person" });
                 c1.AiDescription = "A person in a gray shirt stands by the gate.";

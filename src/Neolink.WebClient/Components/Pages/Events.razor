@@ -694,7 +694,7 @@
                 }
                 <div class="ev-del-actions">
                     <button class="chip" @onclick="CloseAdvanced">@T["Cancel"]</button>
-                    <button class="chip ev-adv-go" disabled="@(_searchBusy || _searchQ.Trim().Length < SearchMinChars)"
+                    <button class="chip ev-adv-go" disabled="@(_searchBusy || !CanSearch)"
                             @onclick="RunSearchAsync">
                         @if (_searchBusy)
                         {
@@ -1138,6 +1138,11 @@
     /// <summary>One letter is never a question worth asking a language model.</summary>
     private const int SearchMinChars = 2;
 
+    /// <summary>Single-syllable Korean nouns (차, 개, 새) are meaningful queries; Latin still needs 2 chars.</summary>
+    private bool CanSearch =>
+        _searchQ.Trim() is { Length: > 0 } s
+        && (s.Length >= SearchMinChars || s.Any(c => c is >= '\uAC00' and <= '\uD7A3'));
+
     // ---- advanced search dialog: the period and filters the question runs within ----
     private bool _advOpen;
     /// <summary>Both null = the rolling last 24 hours, the cheapest slice to read.</summary>
@@ -1220,7 +1225,7 @@
 
     private async Task OnAdvKeyAsync(KeyboardEventArgs e)
     {
-        if (e.Key == "Enter" && !_searchBusy && _searchQ.Trim().Length >= SearchMinChars) await RunSearchAsync();
+        if (e.Key == "Enter" && !_searchBusy && CanSearch) await RunSearchAsync();
         else if (e.Key == "Escape") CloseAdvanced();
     }
 
@@ -1326,8 +1331,9 @@
     {
         if (u == null) return "";
         var parts = new List<string>();
-        if (u.Labels is { Count: > 0 }) parts.Add(string.Join(" + ", u.Labels));
-        if (u.NotLabels is { Count: > 0 }) parts.Add(string.Join(" + ", u.NotLabels.Select(l => T["not"] + " " + l)));
+        bool ko = T.Language.Equals("ko", StringComparison.OrdinalIgnoreCase);
+        if (u.Labels is { Count: > 0 }) parts.Add(string.Join(" + ", u.Labels.Select(l => T[l])));
+        if (u.NotLabels is { Count: > 0 }) parts.Add(string.Join(" + ", u.NotLabels.Select(l => ko ? $"{T[l]} {T["not"]}" : $"{T["not"]} {T[l]}")));
         if (u.Cameras is { Count: > 0 }) parts.Add(string.Join(", ", u.Cameras));
         if (u.From != null || u.To != null) parts.Add($"{u.From ?? "…"} → {u.To ?? "…"}");
         if (u.Keywords is { Count: > 0 }) parts.Add("“" + string.Join(" ", u.Keywords) + "”");

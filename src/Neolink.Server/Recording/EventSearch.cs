@@ -209,10 +209,12 @@ public static class EventSearch
                 int idx = 0;
                 while (!bound && (idx = s.IndexOf(variant, idx + 1, StringComparison.Ordinal)) > 0)
                 {
-                    if (!char.IsLetterOrDigit(s[idx - 1]) && !char.IsLetterOrDigit(s[idx + variant.Length]))
+                    int end = idx + variant.Length;
+                    int plen = !char.IsLetterOrDigit(s[end]) ? 0 : SearchLingo.KoreanCameraParticleLength(s, end);
+                    if (!char.IsLetterOrDigit(s[idx - 1]) && (!char.IsLetterOrDigit(s[end]) || plen > 0))
                     {
                         if (!q.Cameras.Contains(name)) q.Cameras.Add(name);
-                        s = s.Remove(idx, variant.Length).Insert(idx, " ");
+                        s = s.Remove(idx, variant.Length + plen).Insert(idx, " ");
                         bound = true;
                     }
                 }
@@ -220,8 +222,8 @@ public static class EventSearch
             }
         }
         // After camera binding so native camera names stay matchable.
-        s = SearchLingo.Normalize(s, out bool dayFirst);
-        q.Foreign = dayFirst;
+        s = SearchLingo.Normalize(s, out bool dayFirst, out bool foreign);
+        q.Foreign = foreign;
         s = Regex.Replace(s, @"\bline[\s-]?crossing\b", " line-crossing ");
         // Negations before label extraction: "no cars today" must EXCLUDE
         // vehicles, never filter to them, and lists distribute ("no cars or
@@ -243,8 +245,13 @@ public static class EventSearch
                 return " " + string.Join(" or ", items.Skip(consumed)) + " ";
             });
         s = ParseDates(s, q, nowLocal, dayFirst);
-        foreach (var tok in Regex.Split(s, @"[^a-z0-9'\-]+"))
+        foreach (var tok in Regex.Split(s, @"[^a-z0-9\uAC00-\uD7A3'\-]+"))
         {
+            if (SearchLingo.HasHangul(tok))
+            {
+                if (!q.Keywords.Contains(tok)) q.Keywords.Add(tok);
+                continue;
+            }
             if (tok.Length > 0 && tok.All(char.IsDigit))
             {
                 q.StrayDigits = true; // a number the grammar didn't consume: let the AI look
@@ -309,7 +316,7 @@ public static class EventSearch
 
     /// <summary>Canonical label for a token, tolerating plurals (dogs→dog,
     /// deliveries→delivery); null when it is no label word.</summary>
-    private static string? LabelOf(string tok)
+    internal static string? LabelOf(string tok)
     {
         if (LabelWords.ContainsKey(tok)) return tok;
         string? Hit(string t) => LabelWords.FirstOrDefault(kv => kv.Value.Contains(t)).Key;
@@ -903,7 +910,7 @@ public static class EventSearch
         if (e.AiDescription is { } d)
         {
             words = new HashSet<string>(
-                Regex.Split(d.ToLowerInvariant(), "[^a-z0-9]+").Select(Spelling), StringComparer.Ordinal);
+                Regex.Split(d.ToLowerInvariant(), "[^a-z0-9\uAC00-\uD7A3]+").Select(Spelling), StringComparer.Ordinal);
             // Stems too, so "arriving" finds "arrives" and "walked" finds "walking".
             words.UnionWith(words.Select(Stem).ToList());
         }
@@ -916,7 +923,7 @@ public static class EventSearch
             foreach (var o in e.AiObjects)
             {
                 objects.Add(Spelling(o.ToLowerInvariant()));
-                foreach (var part in Regex.Split(o.ToLowerInvariant(), "[^a-z0-9]+"))
+                foreach (var part in Regex.Split(o.ToLowerInvariant(), "[^a-z0-9\uAC00-\uD7A3]+"))
                     if (part.Length > 0) objects.Add(Spelling(part));
             }
         }
@@ -963,13 +970,18 @@ public static class EventSearch
     }
 
     private static bool WordIn(HashSet<string> words, string k) =>
-        words.Contains(k)
-        || words.Contains(k + "s")
-        || words.Contains(k + "es")
-        || (k.EndsWith("y") && words.Contains(k[..^1] + "ies"))
-        || (k.EndsWith("ies") && words.Contains(k[..^3] + "y"))
-        || (k.EndsWith("es") && words.Contains(k[..^2]))
-        || (k.EndsWith("s") && words.Contains(k[..^1]));
+        SearchLingo.HasHangul(k)
+            ? words.Contains(k)
+                || (k.Length >= 2 && words.Any(w => w.Length > k.Length
+                    && w.StartsWith(k, StringComparison.Ordinal)
+                    && SearchLingo.IsKoreanSuffix(w[k.Length..])))
+            : words.Contains(k)
+                || words.Contains(k + "s")
+                || words.Contains(k + "es")
+                || (k.EndsWith("y") && words.Contains(k[..^1] + "ies"))
+                || (k.EndsWith("ies") && words.Contains(k[..^3] + "y"))
+                || (k.EndsWith("es") && words.Contains(k[..^2]))
+                || (k.EndsWith("s") && words.Contains(k[..^1]));
 
     /// <summary>A hyphenated or apostrophised keyword ("high-vis", "o'clock")
     /// against a description split on punctuation: every part present, or the
