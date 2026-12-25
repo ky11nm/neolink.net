@@ -1844,10 +1844,7 @@
                                 @(AdminBool("ui.talk") ? T["on"] : T["off"])</button>
                         </div>
                         <div class="notice small">
-                            Streams your microphone to the camera's speaker (doorbells and other
-                            cameras that support talk). Browsers only allow microphone access on
-                            <b>HTTPS</b> or <b>localhost</b> pages; on a plain http:// address the
-                            mic button will report that a secure connection is required.
+                            @((MarkupString)T["Streams your microphone to the camera's speaker (doorbells and other cameras that support talk). Browsers only allow microphone access on <b>HTTPS</b> or <b>localhost</b> pages; on a plain http:// address the mic button will report that a secure connection is required."])
                         </div>
                         @AdminToggle(T["Show background-process strip"], "ui.showBackgroundTasks")
                         <div class="notice small">
