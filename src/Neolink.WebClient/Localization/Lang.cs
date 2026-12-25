@@ -28,6 +28,7 @@ public static class Lang
         new LangOption("nl", "Nederlands", "Dutch"),
         new LangOption("pl", "Polski", "Polish"),
         new LangOption("pt", "Português", "Portuguese"),
+        new LangOption("ko", "한국어", "Korean"),
     };
 
     /// <summary>Region-tolerant, like <see cref="Normalize"/>: "fr-CA" is French.
