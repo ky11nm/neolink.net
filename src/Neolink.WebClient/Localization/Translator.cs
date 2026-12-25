@@ -74,10 +74,14 @@ public sealed class Translator
     public string DayShort(DayOfWeek day) => this[DayShortNames[(int)day]];
 
     /// <summary>"Tue 29 Jul": the compact date used on event rows and players.</summary>
-    public string DateShort(DateTime d) => $"{DayShort(d.DayOfWeek)} {d.Day} {MonthShort(d.Month)}";
+    public string DateShort(DateTime d) => Language.Equals("ko", StringComparison.OrdinalIgnoreCase)
+        ? $"{MonthShort(d.Month)} {d.Day}일 ({DayShort(d.DayOfWeek)})"
+        : $"{DayShort(d.DayOfWeek)} {d.Day} {MonthShort(d.Month)}";
 
     /// <summary>"Tuesday, 29 July": the spelled-out date used on day headers.</summary>
-    public string DateLong(DateTime d) => $"{Day(d.DayOfWeek)}, {d.Day} {Month(d.Month)}";
+    public string DateLong(DateTime d) => Language.Equals("ko", StringComparison.OrdinalIgnoreCase)
+        ? $"{Month(d.Month)} {d.Day}일 {Day(d.DayOfWeek)}"
+        : $"{Day(d.DayOfWeek)}, {d.Day} {Month(d.Month)}";
 
     /// <summary>Sets the language without persisting it: how a circuit adopts the
     /// language the request already carried (cookie, account, server default).</summary>

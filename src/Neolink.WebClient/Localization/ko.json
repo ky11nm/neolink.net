@@ -733,7 +733,7 @@
  "Querying the camera…": "카메라 조회 중…",
  "REC": "녹화",
  "RECORDING": "녹화",
- "RECORDINGS": "녹화 목록",
+ "RECORDINGS": "녹화 용량",
  "RTSP port": "RTSP 포트",
  "Re-read from camera": "카메라에서 다시 읽기",
  "Read from the camera itself each time this tab opens: its actual state right now, never a saved value. Disabled services limit what Neolink.NET can do: HTTP powers picture settings, small AI snapshots and firmware checks; ONVIF is the imaging fallback for HTTP-less models.": "이 탭을 열 때마다 저장된 값이 아닌 카메라의 현재 실제 상태를 직접 읽어옵니다. 비활성화된 서비스는 Neolink.NET의 기능을 제한합니다. HTTP는 화면 설정, 소형 AI 스냅샷 및 펌웨어 확인에 사용되며, ONVIF는 HTTP가 없는 모델의 영상 대체 수단입니다.",
@@ -757,7 +757,7 @@
  "Record stream": "녹화 스트림",
  "Record wake events": "절전 해제 이벤트 녹화",
  "Recorded by the <b>camera itself</b> onto its SD card, including anything from while this server was off. Playback streams straight from the camera, so loading can be slow (especially over Wi-Fi).": "이 서버가 꺼져 있던 동안의 영상을 포함하여 <b>카메라 자체</b>가 SD 카드에 저장한 녹화본입니다. 재생은 카메라에서 직접 스트리밍되므로 로딩이 느릴 수 있습니다(특히 Wi-Fi 환경).",
- "Recording": "녹화 중",
+ "Recording": "녹화",
  "Recording 24/7 to disk": "디스크에 24시간 상시 녹화 중",
  "Recording a clip: stops by itself; click to stop now": "클립 녹화 중: 자동으로 중지되며, 클릭하면 즉시 중지합니다",
  "Recording disabled. Restart the service to apply.": "녹화가 비활성화되었습니다. 적용하려면 서비스를 재시작하세요.",
@@ -1685,8 +1685,8 @@
  "days of footage kept on disk": "디스크에 보관되는 영상 일수",
  " (not in the config)": " (구성에 없음)",
  "no footage": "영상 없음",
- "24/7: {0}, oldest {1}": "상시 녹화: {0}, 가장 오래된 영상 {1}",
- "events: {0}, oldest {1}": "이벤트: {0}, 가장 오래된 영상 {1}",
+ "24/7: {0}, oldest {1}": "상시 녹화: {0} · {1}부터",
+ "events: {0}, oldest {1}": "이벤트: {0} · {1}부터",
  "archive: 24/7 {0}, events {1}": "보관: 상시 녹화 {0}, 이벤트 {1}",
  "limit {0}%": "한도 {0}%",
  "limit paused": "한도 일시 중지",
@@ -1695,5 +1695,7 @@
  "With the switch above on, the oldest footage starts to go once the recordings volume is this full, counting every file on it. It covers the main storage path only, never the archive or the fast tier, and never deletes today's or yesterday's footage. Set the retention values to 0 to let the limit alone decide how much is kept. Takes effect after a restart.": "위 스위치를 켜면 볼륨의 모든 파일을 합산해 녹화 볼륨 사용률이 이 비율에 도달할 때 가장 오래된 영상부터 삭제됩니다. 기본 저장 경로에만 적용되며 보관소나 고속 계층은 제외되고, 오늘과 어제 영상은 절대 삭제되지 않습니다. 한도만으로 보관량을 결정하려면 보존 기간을 0으로 설정하세요. 다시 시작한 후 적용됩니다.",
  "The recordings volume is {0}% used. After the restart, about {1} of the oldest footage will be deleted to bring it under {2}% (today's and yesterday's footage is kept).": "녹화 볼륨이 {0}% 사용 중입니다. 다시 시작하면 사용률을 {2}% 미만으로 낮추기 위해 가장 오래된 영상 약 {1}이(가) 삭제됩니다 (오늘과 어제 영상은 유지됨).",
  "I understand, free it": "이해했습니다, 공간 확보",
- "Confirm the footage deletion under Disk limit first": "먼저 디스크 한도에서 영상 삭제를 확인하세요"
+ "Confirm the footage deletion under Disk limit first": "먼저 디스크 한도에서 영상 삭제를 확인하세요",
+ "online for {0}": "{0} 동안 온라인",
+ "offline for {0}": "{0} 동안 오프라인"
 }
