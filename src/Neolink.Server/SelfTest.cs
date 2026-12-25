@@ -2932,9 +2932,12 @@ public static class SelfTest
             p = Recording.EventSearch.Parse("오전 9시 전 차량", cams, now);
             Assert(p.Labels is ["vehicle"] && p.FromLocal == null && p.ToLocal == now.Date.AddHours(9),
                 "korean before clock bound");
-            p = Recording.EventSearch.Parse("오후 3시 이후 사람", cams, now);
-            Assert(p.Labels is ["person"] && p.FromLocal == now.Date.AddHours(15),
+            p = Recording.EventSearch.Parse("오후 1시 이후 사람", cams, now);
+            Assert(p.Labels is ["person"] && p.FromLocal == now.Date.AddHours(13),
                 "korean after clock bound");
+            p = Recording.EventSearch.Parse("오후 3시 이후 사람", cams, now);
+            Assert(p.Labels is ["person"] && p.FromLocal == now.Date.AddDays(-1).AddHours(15),
+                "korean after clock bound ahead of now anchors to yesterday");
             p = Recording.EventSearch.Parse("선 넘기 어제", cams, now);
             Assert(p.Labels is ["line-crossing"] && p.FromLocal == now.Date.AddDays(-1),
                 "korean line-crossing phrase");
